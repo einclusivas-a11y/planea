@@ -32,16 +32,17 @@ if ($action === 'login' && $method === 'POST') {
         jsonResponse(['error' => 'Credenciales inválidas'], 401);
     }
 
-    // Generar token de sesión simple (para InfinityFree sin JWT library)
-    $token = bin2hex(random_bytes(32));
+    // Generar token firmado (para InfinityFree)
+    $token = generateToken((int)$user['id'], $user['rol']);
     $expiry = date('Y-m-d H:i:s', strtotime('+24 hours'));
     
-    // Guardar token en sesión PHP (alternativa ligera para InfinityFree)
+    // Guardar también en la sesión por compatibilidad
     session_start();
     $_SESSION['user_id']   = $user['id'];
     $_SESSION['user_rol']  = $user['rol'];
     $_SESSION['token']     = $token;
     $_SESSION['expires']   = $expiry;
+    session_write_close(); // Guardar y liberar lock de sesión de inmediato
 
     // Limpiar datos sensibles
     unset($user['password']);
@@ -54,6 +55,65 @@ if ($action === 'login' && $method === 'POST') {
     ]);
 }
 
+// ── POST /api/auth.php?action=register ───────────────────────────────────
+if ($action === 'register' && $method === 'POST') {
+    $body = getRequestBody();
+    $nombre   = trim($body['name'] ?? '');
+    $email    = trim($body['email'] ?? '');
+    $password = trim($body['password'] ?? '');
+
+    if (empty($nombre) || empty($email) || empty($password)) {
+        jsonResponse(['error' => 'Nombre, email y contraseña son obligatorios'], 400);
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonResponse(['error' => 'El email ingresado no es válido'], 400);
+    }
+
+    if (strlen($password) < 8) {
+        jsonResponse(['error' => 'La contraseña debe tener al menos 8 caracteres'], 400);
+    }
+
+    $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+    $pdo = getPDO();
+
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO usuarios (nombre, email, password, cargo, departamento, rol, estado)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $nombre,
+            $email,
+            $hashedPassword,
+            'Docente',
+            null,
+            'docente',
+            'ACTIVO'
+        ]);
+
+        jsonResponse([
+            'success' => true,
+            'message' => 'Usuario docente registrado con éxito. Ahora puedes iniciar sesión.'
+        ]);
+    } catch (PDOException $e) {
+        // Log detallado para debugging
+        error_log("Registration error: " . $e->getMessage());
+        error_log("Error info: " . json_encode($e->errorInfo));
+        
+        if (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1062) {
+            jsonResponse(['error' => 'El email ya está registrado'], 409);
+        }
+        
+        // Devolver más información si está en modo desarrollo
+        $debug_msg = (defined('DEBUG_MODE') && DEBUG_MODE) 
+            ? 'Error: ' . $e->errorInfo[2] ?? 'Error desconocido'
+            : 'Error interno al crear el usuario';
+        
+        jsonResponse(['error' => $debug_msg], 500);
+    }
+}
+
 // ── POST /api/auth.php?action=logout ───────────────────────────────────────
 if ($action === 'logout' && $method === 'POST') {
     session_start();
@@ -63,18 +123,14 @@ if ($action === 'logout' && $method === 'POST') {
 
 // ── GET /api/auth.php?action=verify ────────────────────────────────────────
 if ($action === 'verify' && $method === 'GET') {
-    session_start();
-    
-    if (empty($_SESSION['user_id'])) {
-        jsonResponse(['authenticated' => false], 401);
-    }
+    $auth = checkAuth(); // Valida sesión o token Bearer
     
     $pdo = getPDO();
     $stmt = $pdo->prepare(
         'SELECT id, nombre, email, cargo, departamento, rol, avatar_url, ciclo_activo
          FROM usuarios WHERE id = ? AND estado = "ACTIVO" LIMIT 1'
     );
-    $stmt->execute([$_SESSION['user_id']]);
+    $stmt->execute([$auth['user_id']]);
     $user = $stmt->fetch();
     
     if (!$user) {

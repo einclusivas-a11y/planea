@@ -13,6 +13,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { ViewType, LanguageType } from '../types';
+import { logout } from '../utils/auth';
 import { dictionary } from '../data';
 
 interface SidebarProps {
@@ -65,7 +66,7 @@ export default function Sidebar(props: SidebarProps) {
           <ChevronRight className={`w-4 h-4 transition-transform duration-300 ${currentView === 'dashboard' ? 'rotate-90' : ''}`} />
         </button>
 
-        {/* User Manual Link */}
+        {/* Manual / Biblioteca Link */}
         <button
           onClick={() => setView('manual')}
           className={`w-full flex items-center justify-between px-4 py-3 rounded text-sm font-semibold font-label uppercase tracking-wider transition-all duration-300 ${
@@ -126,7 +127,7 @@ export default function Sidebar(props: SidebarProps) {
           
           <button 
             type="button"
-            onClick={() => setView('dashboard')}
+            onClick={async () => { await logout(); }}
             className="flex items-center gap-2 text-xs font-mono text-gray-400 hover:text-[#ff2d78] transition-colors py-2 px-1 text-left"
           >
             <LogOut className="w-4 h-4 text-[#ff2d78]" />

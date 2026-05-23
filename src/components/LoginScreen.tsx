@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { ChangeEvent, FormEvent, useState } from "react";
 import { 
   BookOpen, 
   Mail, 
@@ -24,10 +24,15 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [name, setName] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
 
     if (!email) {
       setError("Por favor, ingresa tu correo electrónico.");
@@ -38,26 +43,101 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       return;
     }
 
+    if (isRegisterMode) {
+      if (!name) {
+        setError("Por favor, ingresa tu nombre completo.");
+        return;
+      }
+      if (!confirmPassword) {
+        setError("Por favor, confirma tu contraseña.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Las contraseñas no coinciden.");
+        return;
+      }
+      if (password.length < 8) {
+        setError("La contraseña debe tener al menos 8 caracteres.");
+        return;
+      }
+
+      setIsLoading(true);
+      fetch('api/auth.php?action=register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password: password.trim()
+        })
+      })
+      .then(async (res) => {
+        setIsLoading(false);
+        const data = await res.json().catch((err) => {
+          console.error('JSON parse error:', err);
+          return {};
+        });
+
+        if (res.ok && data.success) {
+          setSuccess(data.message || "Usuario docente registrado con éxito. Ahora puedes iniciar sesión.");
+          setError("");
+          setIsRegisterMode(false);
+          setName("");
+          setPassword("");
+          setConfirmPassword("");
+        } else {
+          setError(data.error || "No se pudo registrar el usuario. Intenta de nuevo más tarde.");
+        }
+      })
+      .catch((err) => {
+        console.error("Registration error:", err);
+        setIsLoading(false);
+        setError("Error de conexión. Verifica tu conexión a internet y vuelve a intentarlo.");
+      });
+
+      return;
+    }
+
     setIsLoading(true);
 
-    // Simulate authenticating transition matching original mockup timeout experience
-    setTimeout(() => {
+    fetch('api/auth.php?action=login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        email: email.trim(),
+        password: password.trim()
+      })
+    })
+    .then(async (res) => {
       setIsLoading(false);
-      // Create user session details
-      const userEmail = email.trim();
-      const userName = userEmail.split("@")[0];
-      const displayName = userName
-        .split(".")
-        .map(p => p.charAt(0).toUpperCase() + p.slice(1))
-        .join(" ");
-
-      onLoginSuccess({
-        email: userEmail,
-        name: displayName || "Profesor Carlos",
-        institution: "Institución Educativa PLANEA",
+      const data = await res.json().catch((err) => {
+        console.error('JSON parse error:', err);
+        return {};
       });
-    }, 1300);
-  };
+
+      if (res.ok && data.success) {
+        localStorage.setItem('planea_token', data.token);
+        onLoginSuccess({
+          email: data.user.email,
+          name: data.user.nombre,
+          institution: "Institución Educativa PLANEA"
+        });
+      } else {
+        setError(data.error || "Credenciales incorrectas o error de servidor");
+      }
+    })
+    .catch((err) => {
+      console.error("Login error:", err);
+      setIsLoading(false);
+      setError("Error de conexión. Verifica tu conexión a internet y vuelve a intentarlo.");
+    });
+  }
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center py-12 px-4 select-none overflow-hidden bg-[#f9f9ff]">
@@ -135,11 +215,31 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   required
                   placeholder="nombre@institucion.edu"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                   className="w-full h-12 pl-12 pr-4 bg-[#f9f9ff] rounded-lg border-b-2 border-[#c2c6d3] focus:border-[#00346f] focus:outline-none focus:ring-0 transition-all text-sm text-[#111c2d] placeholder-[#737783]/60 font-body"
                 />
               </div>
             </div>
+
+            {isRegisterMode && (
+              <div className="space-y-2">
+                <label 
+                  className="block font-body text-xs font-semibold text-[#111c2d] tracking-wider uppercase" 
+                  htmlFor="name"
+                >
+                  Nombre completo
+                </label>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  placeholder="Ana Gómez"
+                  value={name}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+                  className="w-full h-12 pl-4 pr-4 bg-[#f9f9ff] rounded-lg border-b-2 border-[#c2c6d3] focus:border-[#00346f] focus:outline-none focus:ring-0 transition-all text-sm text-[#111c2d] placeholder-[#737783]/60 font-body"
+                />
+              </div>
+            )}
 
             {/* Password Input Field with Forgot Link */}
             <div className="space-y-2">
@@ -171,7 +271,7 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   required
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                   className="w-full h-12 pl-12 pr-12 bg-[#f9f9ff] rounded-lg border-b-2 border-[#c2c6d3] focus:border-[#00346f] focus:outline-none focus:ring-0 transition-all text-sm text-[#111c2d] placeholder-[#737783]/60 font-body"
                 />
                 <button 
@@ -186,6 +286,34 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   )}
                 </button>
               </div>
+
+              {isRegisterMode && (
+                <div className="space-y-2">
+                  <label 
+                    className="block font-body text-xs font-semibold text-[#111c2d] tracking-wider uppercase" 
+                    htmlFor="confirmPassword"
+                  >
+                    Confirmar contraseña
+                  </label>
+                  <div className="relative group">
+                    <Lock 
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[#737783] group-focus-within:text-[#00346f] transition-colors" 
+                      size={20} 
+                      strokeWidth={1.5}
+                    />
+                    <input 
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
+                      className="w-full h-12 pl-12 pr-12 bg-[#f9f9ff] rounded-lg border-b-2 border-[#c2c6d3] focus:border-[#00346f] focus:outline-none focus:ring-0 transition-all text-sm text-[#111c2d] placeholder-[#737783]/60 font-body"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Remember Me Option */}
@@ -205,7 +333,7 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
               </label>
             </div>
 
-            {/* Iniciar Sesión Action Button */}
+            {/* Iniciar Sesión / Registro Action Button */}
             <button 
               type="submit"
               disabled={isLoading}
@@ -218,19 +346,31 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 </>
               ) : (
                 <>
-                  Iniciar Sesión
+                  {isRegisterMode ? 'Registrar docente' : 'Iniciar Sesión'}
                   <ArrowRight className="group-hover:translate-x-1 transition-transform" size={18} />
                 </>
               )}
             </button>
           </form>
+          {success && (
+            <div className="mt-4 p-3 bg-emerald-50 text-emerald-700 text-sm rounded border border-emerald-200">
+              {success}
+            </div>
+          )}
         </div>
 
         {/* Footer Contact Metadata */}
         <footer className="mt-8 text-center px-4">
           <p className="font-body text-xs text-[#424751] bg-[#e7eeff] px-6 py-3 rounded-full inline-block font-medium">
-            ¿No tienes cuenta? <span className="text-[#00346f] font-semibold">Contacta a tu administrador institucional</span>
+            {isRegisterMode ? (
+              <>¿Ya tienes cuenta? <button type="button" onClick={() => { setIsRegisterMode(false); setError(""); setSuccess(""); }} className="text-[#00346f] font-semibold hover:underline">Inicia sesión</button></>
+            ) : (
+              <>¿No tienes cuenta? <button type="button" onClick={() => { setIsRegisterMode(true); setError(""); setSuccess(""); }} className="text-[#00346f] font-semibold hover:underline">Regístrate como docente</button></>
+            )}
           </p>
+          <div className="mt-4 text-xs text-[#5f687a] px-4 leading-relaxed">
+            Al registrarte se generará un usuario con rol <strong>docente</strong>. Si deseas que este usuario tenga permisos administrativos, cambia el valor de <code>rol</code> a <code>admin</code> en la tabla <code>usuarios</code> de la base de datos.
+          </div>
           <div className="mt-8 opacity-40 flex justify-center gap-8 text-xs font-semibold tracking-widest text-[#111c2d]">
             <span>INSTITUCIÓN EDUCATIVA</span>
             <span>•</span>

@@ -200,7 +200,7 @@ export interface NextStepItem {
   id: string;
   title: string;
   due: string;
-  status: 'active' | 'pending';
+  status: 'Borrador' | 'pending';
 }
 
 export interface CalendarDay {
@@ -313,7 +313,7 @@ export interface AcademicPlan {
   teacher: string;
   teacherAvatar: string;
   progress: number;
-  status: 'Approved' | 'InRevision' | 'Draft' | 'Rejected';
+  status: 'Approved' | 'InRevision' | 'Borrador' | 'Rejected';
   updatedAt: string;
 }
 
@@ -361,7 +361,7 @@ export interface Planificacion {
   date?: string;
   cycle?: string;
   duration?: string;
-  status?: 'draft' | 'pending' | 'signed' | 'revised' | string;
+  status?: 'Borrador' | 'pending' | 'signed' | 'revised' | string;
   estado?: 'PENDIENTE' | 'FINALIZADO' | 'OBSERVADO' | string;
   progress?: number;
   authorId?: string;
@@ -374,6 +374,7 @@ export interface Planificacion {
   };
   activities?: Activity[];
   criteria?: EvaluationCriterion[];
+  selectedInstrument?: string;
   signatureHash?: string;
   signatureDate?: string;
   qrVerified?: boolean;
@@ -387,9 +388,86 @@ export interface Planificacion {
   lastModifiedDate?: string;
   isArchived?: boolean;
   archivedCycle?: string;
+  isGuestAuthor?: boolean;
+  // Copiloto IA fields
+  modeloOrganizativo?: 'unidad' | 'proyecto' | 'secuencia' | 'taller';
+  documentos?: DocumentoBibliorafico[];
+  imagenesClases?: ImagenClase[];
+  adecuaciones?: AdecuacionCurricular[];
+  metasAlineadas?: string[];
 }
 
 export type Planification = Planificacion;
+
+// ── Copiloto IA Types ──────────────────────────────────────────
+export interface MarcosCurriculares {
+  metas: string[];
+  contenidos: string[];
+  progresiones: string[];
+  aprendizajes: string[];
+  indicadores: string[];
+  metasAlineadas?: string[];
+}
+
+export interface DocumentoBibliorafico {
+  id: string;
+  tipo: 'docx' | 'pdf' | 'imagen' | 'url';
+  nombre: string;
+  ruta?: string;
+  url?: string;
+  contenidoExtraido?: string;
+  marcosCurriculares?: MarcosCurriculares;
+  fechaCarga: string;
+}
+
+export interface ImagenClase {
+  id: number;
+  actividadId?: number;
+  claseNumero: number;
+  tipo: 'dibujo' | 'foto' | 'tabla' | 'ejemplo' | 'otro';
+  ruta: string;
+  descripcion?: string;
+  ordenamiento: number;
+}
+
+export interface AdecuacionCurricular {
+  id: number;
+  planificacion_original_id: number;
+  tipo_adaptacion: 'estudiantes_especiales' | 'bajo_nivel';
+  titulo: string;
+  objetivos_adaptados?: string[];
+  contenidos_adaptados?: {
+    conceptual?: string;
+    procedimental?: string;
+    actitudinal?: string;
+  };
+  actividades_adaptadas?: string[];
+  notas_diferenciacion?: string;
+  fecha_generacion: Date;
+  generado_por: 'copiloto_ia' | 'manual';
+}
+
+export type ModeloOrganizativo = 'unidad' | 'proyecto' | 'secuencia' | 'taller';
+
+export interface CopilotoFormData {
+  modeloOrganizativo?: ModeloOrganizativo;
+  documentos: DocumentoBibliorafico[];
+  marcos?: MarcosCurriculares;
+  titulo?: string;
+  subject?: string;
+  level?: string;
+  description?: string;
+  objetivos?: string[];
+  contenidos?: {
+    conceptual: string;
+    procedimental: string;
+    actitudinal: string;
+  };
+  actividades?: Activity[];
+  imagenesClases?: ImagenClase[];
+  adecuaciones?: AdecuacionCurricular[];
+  metasAlineadas?: string[];
+}
 
 export interface ValidationRecord {
   id: string;

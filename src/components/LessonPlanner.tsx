@@ -130,7 +130,7 @@ export default function LessonPlanner({ initialLesson, onSave, onBack }: LessonP
     setLoadingStepIdx(0);
 
     try {
-      const response = await fetch("/api/generate/session", {
+      const response = await fetch("api/generate/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

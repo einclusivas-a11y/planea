@@ -284,7 +284,7 @@ export default function MetricsView({ initialDeptStats, onOpenReportModal }: Met
 
           <div className="bg-surface-dark/50 p-4 rounded border border-outline-dark/30">
             <p className="text-[11px] leading-relaxed text-[#a0a0b8] font-mono">
-              <span className="text-secondary font-bold">INFO_CORE:</span> Desviación crítica detectada en <span class="text-primary font-bold">Artes</span>. La firma digital presenta un retraso de 4.2 unidades sobre el umbral institucional.
+              <span className="text-secondary font-bold">INFO_CORE:</span> Desviación crítica detectada en <span className="text-primary font-bold">Artes</span>. La firma digital presenta un retraso de 4.2 unidades sobre el umbral institucional.
             </p>
           </div>
 

@@ -12,23 +12,25 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
-import { ActivityLog } from '../types';
+import { ActivityLog, Planification } from '../types';
 
 interface DashboardViewProps {
   activityLogs: ActivityLog[];
+  activePlans: Planification[];
   onNavigateToView: (viewName: string) => void;
   onOpenReportModal: () => void;
 }
 
 export default function DashboardView({ 
   activityLogs, 
+  activePlans,
   onNavigateToView,
   onOpenReportModal
 }: DashboardViewProps) {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
 
   // SVG parameters for the beautiful Donut chart
-  const syncPercentage = 92;
+  const syncPercentage = activePlans.length > 0 ? Math.round((activePlans.filter(p => p.status !== 'Borrador' && p.status !== 'PENDIENTE').length / activePlans.length) * 100) : 0;
   const radius = 68;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (syncPercentage / 100) * circumference;
@@ -58,7 +60,7 @@ export default function DashboardView({
             </span>
           </div>
           <h3 className="text-xs uppercase tracking-widest text-[#9494b8] font-label">Planificaciones Totales</h3>
-          <p className="text-4xl font-headline font-black text-white neon-text-pink mt-2">1,284</p>
+          <p className="text-4xl font-headline font-black text-white neon-text-pink mt-2">{activePlans.length}</p>
           <div className="mt-4 h-1 w-full bg-white/5 rounded-full overflow-hidden">
             <div className="h-full bg-gradient-to-r from-primary to-secondary w-3/4 duration-1000 transition-all"></div>
           </div>
@@ -83,8 +85,10 @@ export default function DashboardView({
             </span>
           </div>
           <h3 className="text-xs uppercase tracking-widest text-[#9494b8] font-label">Tasa de Integridad</h3>
-          <p className="text-4xl font-headline font-black text-white neon-text-cyan mt-2 font-headline">92.4%</p>
-          <p className="text-[11px] text-[#9494b8] mt-3 opacity-60">1,186 de 1,284 hashes validados</p>
+          <p className="text-4xl font-headline font-black text-white neon-text-cyan mt-2 font-headline">
+            {activePlans.length > 0 ? ((activePlans.filter(p => p.status !== 'Borrador' && p.status !== 'PENDIENTE').length / activePlans.length) * 100).toFixed(1) : 0}%
+          </p>
+          <p className="text-[11px] text-[#9494b8] mt-3 opacity-60">{activePlans.filter(p => p.status !== 'Borrador' && p.status !== 'PENDIENTE').length} de {activePlans.length} hashes validados</p>
         </div>
 
         {/* Card 3: Pending Reviews */}

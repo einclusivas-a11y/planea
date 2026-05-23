@@ -1,0 +1,119 @@
+curriculum.free.nf
+
+MySQL DB Name	       MySQL User Name  	MySQL Password	MySQL Host 
+if0_41988836_planea	if0_41988836	        (sincesar2012)	sql308.infinityfree.com
+
+Username: if0_41988836
+Password: (can be found in your client area)
+Label: Website for curriculum.free.nf
+Domain: curriculum.free.nf
+
+
+MySQL Username
+if0_41988836 
+MySQL Password
+sincesar2012   
+MySQL Database Name
+if0_41988836_planea
+See below for available database names
+MySQL Hostname
+sql308.infinityfree.com
+MySQL Port (optional)
+3306
+
+
+FTP Details for if0_41988836
+FTP Username
+if0_41988836 
+FTP Password
+sincesar2012   
+FTP Hostname
+ftpupload.net
+FTP Port (optional)
+21
+
+
+Username
+if0_41988836 
+Password
+sincesar2012   
+Status
+Label
+Website for curriculum.free.nf 
+Account Contact Email
+serviwebmensajeria@gmail.com
+Hosting Plan
+Free 
+Website IP
+(unknown)
+Hosting Volume
+(unknown)
+Home Directory
+(unknown)
+Creation Date
+2026-05-22
+
+
+********************************
+cd C:\Users\W10\Documents\feria\curriculum
+npm install
+npm run lint
+npm run build
+git push -u origin master
+********************************
+URL GITHUB
+https://github.com/einclusivas-a11y/planea.git
+
+git config --global user.name "Sebastián"
+git config --global user.email "einclusivas@gmail.com"
+*****************************
+C:\Users\W10\Documents\feria\curriculum>git push -u origin master
+Enumerating objects: 100, done.
+Counting objects: 100% (100/100), done.
+Delta compression using up to 4 threads
+Compressing objects: 100% (96/96), done.
+Writing objects: 100% (100/100), 6.41 MiB | 130.00 KiB/s, done.
+Total 100 (delta 4), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (4/4), done.
+remote:
+remote: Create a pull request for 'master' on GitHub by visiting:
+remote:      https://github.com/einclusivas-a11y/planea/pull/new/master
+remote:
+To https://github.com/einclusivas-a11y/planea.git
+ * [new branch]      master -> master
+branch 'master' set up to track 'origin/master'.
+
+
+chat Antigravity
+Empuja tu rama al remoto
+
+En GitHub, la rama por defecto suele llamarse main (no master). Usa la que corresponda:
+
+Si tu rama local se llama master:
+
+bash
+git push -u origin master
+Si tu rama local se llama main (lo más probable después de git init en versiones recientes de Git):
+
+bash
+git push -u origin main
+Si no sabes el nombre de la rama actual, revisa con git branch --show-current.
+
+Configura tu identidad (solo la primera vez)
+
+bash
+git config --global user.name "Tu Nombre"
+git config --global user.email "tu@email.com"
+Con esto Git podrá crear los commits con la información correcta.
+
+Resumen de comandos (copia y pega)
+bash
+cd C:\Users\W10\Documents\feria\curriculum
+# Si ya habías creado el remoto con < >, elimínalo
+git remote remove origin
+# Añade el remoto correcto
+git remote add origin https://github.com/einclusivas-a11y/planea.git
+# Verifica
+git remote -v
+# Empuja la rama (cambia 'main' si tu rama local se llama diferente)
+git push -u origin main

@@ -1,0 +1,22 @@
+<IfModule mod_php.c>
+    # Permitir ejecución de PHP
+    AddType application/x-httpd-php .php
+    
+    # Configuración de seguridad
+    php_flag display_errors off
+    php_flag log_errors on
+    
+    # Sesiones seguras
+    php_value session.cookie_httponly 1
+    php_value session.use_strict_mode 1
+</IfModule>
+
+# Denegar acceso a archivos sensibles
+<FilesMatch "(\.env|\.sql|config\.)">
+    Deny from all
+</FilesMatch>
+
+# Permitir acceso a archivos .php
+<FilesMatch "\.php$">
+    Allow from all
+</FilesMatch>

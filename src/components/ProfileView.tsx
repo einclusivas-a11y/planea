@@ -33,20 +33,55 @@ export default function ProfileView({ profile, onChangeProfile, onShowNotificati
 
   const [savingState, setSavingState] = useState(false);
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     setSavingState(true);
-    setTimeout(() => {
-      // Save changes to parent state
+    try {
+      const token = localStorage.getItem('planea_token');
+      if (!token) {
+        onShowNotification('Error', 'No hay sesión activa. Por favor inicia sesión nuevamente.');
+        setSavingState(false);
+        return;
+      }
+
+      const response = await fetch('api/profile.php', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: name,
+          cargo: cargo,
+          academicCycle: ciclo,
+          twoFactorEnabled: twoFa ? 1 : 0
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        onShowNotification('Error', error.error || 'No se pudo actualizar el perfil');
+        setSavingState(false);
+        return;
+      }
+
+      const result = await response.json();
+      
+      // Update parent state with new values
       onChangeProfile({
         ...profile,
-        name: name,
-        cargo: cargo,
-        ciclo: ciclo,
-        twoFactorEnabled: twoFa
+        name: result.user.name,
+        cargo: result.user.cargo,
+        ciclo: result.user.ciclo,
+        twoFactorEnabled: result.user.twoFactorEnabled
       });
+      
       setSavingState(false);
-      onShowNotification('Datos Sincronizados', 'Perfil actualizado con éxito');
-    }, 1000);
+      onShowNotification('Éxito', 'Perfil actualizado correctamente');
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      onShowNotification('Error', 'Ocurrió un error al guardar el perfil');
+      setSavingState(false);
+    }
   };
 
   const handlePasswordUpdate = (e: React.FormEvent) => {
@@ -124,7 +159,7 @@ export default function ProfileView({ profile, onChangeProfile, onShowNotificati
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-[#e0e0e6] mb-1 font-headline">{setName} {name}</h2>
+            <h2 className="text-2xl font-bold text-[#e0e0e6] mb-1 font-headline">{name}</h2>
             <p className="text-[#a0a0b0] text-sm mb-8 font-mono">{profile.email}</p>
 
             <div className="flex flex-col gap-3 font-label">

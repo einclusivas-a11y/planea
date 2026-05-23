@@ -77,7 +77,7 @@ export const Library: React.FC<LibraryProps> = ({ plans, onDuplicate, onAddPlan,
       teacher: newPlanTeacher,
       teacherAvatar: `https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=150`,
       progress: newPlanProgress,
-      status: 'Draft'
+      status: 'Borrador'
     });
 
     // Reset fields

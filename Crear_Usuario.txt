@@ -1,0 +1,51 @@
+Cómo crear un usuario administrador o docente
+1. Entra a tu base de datos MySQL
+Usa:
+
+phpMyAdmin
+o la herramienta que te da InfinityFree
+o un cliente MySQL
+2. Inserta el nuevo usuario en la tabla usuarios
+La tabla usuarios usa estas columnas importantes:
+
+nombre
+email
+password (hash bcrypt)
+cargo
+departamento
+rol (docente, coordinador, director, admin)
+estado (ACTIVO, INACTIVO, SUSPENDIDO)
+3. Ejemplo de SQL
+Este ejemplo asume que ya tienes el hash bcrypt de la contraseña:
+
+INSERT INTO usuarios (
+  nombre,
+  email,
+  password,
+  cargo,
+  departamento,
+  rol,
+  estado
+) VALUES (
+  'Ana Gómez',
+  'ana.gomez@institucion.edu',
+  '$2y$10$EjemploHashBcrypt1234567890abcdefg...',
+  'Docente',
+  'Matemáticas',
+  'docente',
+  'ACTIVO'
+);
+
+
+Cómo generar el hash de la contraseña
+Si necesitas crear el hash, puedes usar un script PHP temporal como este:
+
+<?php
+echo password_hash('TuContraseña123', PASSWORD_BCRYPT);
+
+
+Cópialo a un archivo hash.php, ejecútalo en tu servidor, obtén el texto generado y úsalo en la columna password.
+
+
+
+

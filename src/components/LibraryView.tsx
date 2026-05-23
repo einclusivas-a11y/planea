@@ -24,7 +24,6 @@ interface LibraryViewProps {
   historicPlans: Planification[];
   setHistoricPlans: React.Dispatch<React.SetStateAction<Planification[]>>;
   onEditPlan: (plan: Planification) => void;
-  searchQuery: string;
 }
 
 export default function LibraryView({
@@ -32,9 +31,10 @@ export default function LibraryView({
   setActivePlans,
   historicPlans,
   setHistoricPlans,
-  onEditPlan,
-  searchQuery
+  onEditPlan
 }: LibraryViewProps) {
+  
+  const [searchQuery, setSearchQuery] = useState('');
   
   const [subTab, setSubTab] = useState<'activo' | 'historico'>('activo');
   const [selectedSubject, setSelectedSubject] = useState<string>('Todo');
@@ -108,16 +108,58 @@ export default function LibraryView({
     setTimeout(() => setSuccessToast(null), 4000);
   };
 
+  const handleDelete = async (planId: string) => {
+    if (!confirm('¿Seguro que desea eliminar esta planificación de forma permanente?')) {
+      return;
+    }
+
+    const token = localStorage.getItem('planea_token');
+    if (!token) {
+      setSuccessToast('Debe iniciar sesión para eliminar una planificación.');
+      setTimeout(() => setSuccessToast(null), 4000);
+      return;
+    }
+
+    try {
+      const response = await fetch(`api/planificaciones.php?id=${encodeURIComponent(planId)}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setSuccessToast(result.error || 'No se pudo eliminar la planificación.');
+        setTimeout(() => setSuccessToast(null), 5000);
+        return;
+      }
+
+      setActivePlans(prev => prev.filter(p => p.id !== planId));
+      setHistoricPlans(prev => prev.filter(p => p.id !== planId));
+      if (selectedPlanDetail?.id === planId) {
+        setSelectedPlanDetail(null);
+      }
+
+      setSuccessToast('La planificación se eliminó correctamente.');
+      setTimeout(() => setSuccessToast(null), 4000);
+    } catch (error) {
+      console.error('Error deleting plan:', error);
+      setSuccessToast('Error de red al intentar eliminar la planificación.');
+      setTimeout(() => setSuccessToast(null), 5000);
+    }
+  };
+
   // Filter logic
   const currentDataset = subTab === 'activo' ? activePlans : historicPlans;
   
   const filteredDataset = currentDataset.filter(plan => {
-    // 1. Text search
+    // 1. Text search (safe with optional chaining)
     const textQuery = searchQuery.toLowerCase();
-    const matchesSearch = plan.title.toLowerCase().includes(textQuery) || 
-                          plan.subject.toLowerCase().includes(textQuery) ||
-                          plan.description.toLowerCase().includes(textQuery) ||
-                          plan.level.toLowerCase().includes(textQuery);
+    const matchesSearch = (plan.title ?? '').toLowerCase().includes(textQuery) || 
+                          (plan.subject ?? '').toLowerCase().includes(textQuery) ||
+                          (plan.description ?? '').toLowerCase().includes(textQuery) ||
+                          (plan.level ?? '').toLowerCase().includes(textQuery);
     
     // 2. Subject Filter
     const matchesSubject = selectedSubject === 'Todo' || plan.subject === selectedSubject;
@@ -157,7 +199,17 @@ export default function LibraryView({
         </div>
 
         {/* Sub-tab chooser buttons */}
-        <div className="flex bg-slate-150 p-1 rounded-xl w-full md:w-auto">
+        <div className="flex bg-slate-150 p-1 rounded-xl w-full md:w-auto items-center gap-2">
+          <div className="relative mr-2 hidden sm:block">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input 
+              type="text" 
+              placeholder="Buscar planificaciones..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
           <button 
             onClick={() => { setSubTab('activo'); setSelectedSubject('Todo'); }}
             className={`flex-1 md:flex-initial px-6 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 cursor-pointer ${
@@ -271,8 +323,10 @@ export default function LibraryView({
               className={`bg-white rounded-2xl border transition-all duration-300 relative p-6 flex flex-col justify-between hover:translate-y-[-2px] hover:shadow-md ${
                 subTab === 'historico' 
                   ? 'border-slate-200/90 hover:border-red-250' 
-                  : plan.status === 'Publicado'
+                  : plan.status?.toLowerCase() === 'aprobado'
                     ? 'border-emerald-200 hover:border-emerald-300 shadow-3xs'
+                    : (plan.status?.toLowerCase() === 'en revisión' || plan.status?.toLowerCase() === 'en revision' || plan.status?.toLowerCase() === 'pendiente')
+                    ? 'border-pink-200 hover:border-pink-300 shadow-3xs'
                     : 'border-slate-200 hover:border-blue-400 shadow-3xs'
               }`}
             >
@@ -284,6 +338,11 @@ export default function LibraryView({
                     <p className="text-[11px] font-semibold text-[#00346f] bg-blue-50 px-2.5 py-0.5 rounded-full inline-block">
                       {plan.subject}
                     </p>
+                    {plan.isGuestAuthor && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-full border border-slate-200 uppercase tracking-tight">
+                        Invitado
+                      </span>
+                    )}
                   </div>
 
                   {subTab === 'historico' ? (
@@ -292,8 +351,10 @@ export default function LibraryView({
                     </span>
                   ) : (
                     <span className={`text-[10px] font-bold py-1 px-2.5 rounded-full uppercase tracking-tight ${
-                      plan.status === 'Publicado' 
+                      plan.status?.toLowerCase() === 'aprobado' 
                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' 
+                        : (plan.status?.toLowerCase() === 'en revisión' || plan.status?.toLowerCase() === 'en revision' || plan.status?.toLowerCase() === 'pendiente')
+                        ? 'bg-pink-50 text-pink-700 border border-pink-200'
                         : 'bg-amber-50 text-amber-800 border border-amber-100'
                     }`}>
                       {plan.status}
@@ -313,15 +374,15 @@ export default function LibraryView({
               </div>
 
               {/* Card Footer Actions Layout */}
-              <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 
                 {/* Left Meta Tag */}
-                <span className="text-[10px] font-semibold text-slate-400 italic">
+                <span className="text-[10px] font-semibold text-slate-400 italic order-2 sm:order-1">
                   Último cambio: {plan.lastModifiedText}
                 </span>
 
                 {/* Right Interactive operations buttons */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap order-1 sm:order-2">
                   {subTab === 'activo' ? (
                     <>
                       <button
@@ -347,6 +408,15 @@ export default function LibraryView({
                       >
                         <Archive className="w-4 h-4" />
                       </button>
+
+                      <button
+                        onClick={() => handleDelete(plan.id)}
+                        className="px-3 py-2 border border-slate-200 text-slate-500 hover:text-red-700 hover:bg-red-50 hover:border-red-200 rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"
+                        title="Eliminar plan"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Eliminar</span>
+                      </button>
                     </>
                   ) : (
                     <>
@@ -365,6 +435,15 @@ export default function LibraryView({
                         title="Restaurar al ciclo activo"
                       >
                         Restaurar
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(plan.id)}
+                        className="px-3 py-2 border border-slate-200 text-slate-500 hover:text-red-700 hover:bg-red-50 hover:border-red-200 rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"
+                        title="Eliminar plan"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Eliminar</span>
                       </button>
                     </>
                   )}
@@ -410,6 +489,11 @@ export default function LibraryView({
                 <p className="text-xs font-bold text-[#0034a7] mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 bg-blue-50 rounded-md">
                   Materia: {selectedPlanDetail.subject}
                 </p>
+                {selectedPlanDetail.isGuestAuthor && (
+                  <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2 py-1 rounded-full border border-slate-200 inline-flex">
+                    Creado por Invitado
+                  </span>
+                )}
               </div>
               <button 
                 onClick={() => setSelectedPlanDetail(null)}
@@ -433,7 +517,7 @@ export default function LibraryView({
                 <div>
                   <h5 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-1">Estado de firma</h5>
                   <p className="font-semibold text-slate-950">
-                    {selectedPlanDetail.status === 'Publicado' || selectedPlanDetail.isArchived ? 'Firma autorizada' : 'Pendiente de firma'}
+                    {selectedPlanDetail.status?.toLowerCase() === 'aprobado' || selectedPlanDetail.isArchived ? 'Firma autorizada' : 'Pendiente de firma'}
                   </p>
                 </div>
               </div>
@@ -483,6 +567,13 @@ export default function LibraryView({
                 className="px-5 py-2 bg-[#00346f] text-white text-xs font-bold rounded-lg hover:bg-blue-800 transition-all cursor-pointer"
               >
                 {selectedPlanDetail.isArchived ? 'Duplicar para Editar' : 'Editar Planificación'}
+              </button>
+
+              <button
+                onClick={() => handleDelete(selectedPlanDetail.id)}
+                className="px-4 py-2 border border-red-200 text-red-700 hover:bg-red-50 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              >
+                Eliminar
               </button>
             </div>
           </div>

@@ -97,7 +97,7 @@ export default function UnitPlanner({ initialUnit, onSave, onBack }: UnitPlanner
     setLoadingStepIdx(0);
 
     try {
-      const response = await fetch("/api/generate/unit", {
+      const response = await fetch("api/generate/unit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

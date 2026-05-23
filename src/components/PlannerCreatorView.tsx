@@ -14,8 +14,14 @@ import {
 import React, { useState, useEffect } from 'react';
 import { Planification } from '../types';
 
+type PlannerCreatorPayload = Omit<Planification, 'id' | 'objectives' | 'contents'> & {
+  id?: string;
+  objectives: string;
+  contents: string;
+};
+
 interface PlannerCreatorViewProps {
-  onSavePlan: (newPlan: Omit<Planification, 'id'> & { id?: string }) => void;
+  onSavePlan: (newPlan: PlannerCreatorPayload) => void;
   editingPlan: Planification | null;
   onCancel: () => void;
   setActiveTab: (tab: 'dashboard' | 'creador' | 'biblioteca' | 'configuracion') => void;
@@ -35,7 +41,7 @@ export default function PlannerCreatorView({
   const [description, setDescription] = useState('');
   const [objectives, setObjectives] = useState('');
   const [contents, setContents] = useState('');
-  const [status, setStatus] = useState<'Borrador' | 'Publicado' | 'En Revisión'>('Borrador');
+  const [status, setStatus] = useState<'Borrador' | 'Aprobado' | 'En Revisión'>('Borrador');
 
   // AI Generation states
   const [topicPrompt, setTopicPrompt] = useState('');
@@ -43,16 +49,44 @@ export default function PlannerCreatorView({
   const [aiErrorNotice, setAiErrorNotice] = useState<string | null>(null);
 
   // Load editing plan if any
+  const normalizeStatus = (status?: string): 'Borrador' | 'Aprobado' | 'En Revisión' => {
+    if (!status) return 'Borrador';
+    const cleaned = status.toString().toLowerCase();
+    if (cleaned === 'aprobado' || cleaned === 'publicado' || cleaned === 'signed' || cleaned === 'published') return 'Aprobado';
+    if (cleaned === 'en revisión' || cleaned === 'en revision' || cleaned === 'revised' || cleaned === 'pending') return 'En Revisión';
+    return 'Borrador';
+  };
+
   useEffect(() => {
     if (editingPlan) {
-      setTitle(editingPlan.title);
-      setSubject(editingPlan.subject);
-      setLevel(editingPlan.level);
-      setDescription(editingPlan.description);
-      // Pre-fill some defaults if editing
-      setObjectives('1. Comprender los conceptos basales de la asignatura.\n2. Aplicar formulaciones teóricas en talleres prácticos.');
-      setContents('Unidad 1: Marco histórico y metodologías de estudio.\nUnidad 2: Leyes fundamentales y experimentación.');
-      setStatus(editingPlan.status);
+      setTitle(editingPlan.title || '');
+      setSubject(editingPlan.subject || 'Matemáticas');
+      setLevel(editingPlan.level || '5to Año - Nivel Secundario');
+      setDescription(editingPlan.description || '');
+      
+      // Cargar objetivos reales del plan, convertir array a string separado por saltos de línea
+      if (Array.isArray(editingPlan.objectives) && editingPlan.objectives.length > 0) {
+        setObjectives(editingPlan.objectives.join('\n'));
+      } else {
+        setObjectives('');
+      }
+      
+      // Cargar contenidos reales del plan
+      if (typeof editingPlan.contents === 'object' && editingPlan.contents) {
+        // Si es un objeto con conceptual, procedimental, actitudinal
+        const contentStr = [
+          editingPlan.contents.conceptual ? `CONCEPTUAL:\n${editingPlan.contents.conceptual}` : '',
+          editingPlan.contents.procedimental ? `PROCEDIMENTAL:\n${editingPlan.contents.procedimental}` : '',
+          editingPlan.contents.actitudinal ? `ACTITUDINAL:\n${editingPlan.contents.actitudinal}` : ''
+        ].filter(s => s).join('\n\n');
+        setContents(contentStr || '');
+      } else if (typeof editingPlan.contents === 'string') {
+        setContents(editingPlan.contents);
+      } else {
+        setContents('');
+      }
+      
+      setStatus(normalizeStatus(editingPlan.status));
     } else {
       // Clear fields for new plan
       setTitle('');
@@ -78,7 +112,7 @@ export default function PlannerCreatorView({
     setAiErrorNotice(null);
 
     try {
-      const response = await fetch('/api/generate-plan', {
+      const response = await fetch('api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -147,10 +181,13 @@ export default function PlannerCreatorView({
     }
 
     onSavePlan({
+      ...(editingPlan?.id ? { id: editingPlan.id } : {}),
       title,
       subject,
       level,
       description,
+      objectives: objectives || '',
+      contents: contents || '',
       status,
       cycle: '2024',
       lastModifiedText: 'Hace instantes',
@@ -289,8 +326,8 @@ export default function PlannerCreatorView({
                   <input 
                     type="radio" 
                     name="status" 
-                    checked={status === 'Publicado'} 
-                    onChange={() => setStatus('Publicado')} 
+                    checked={status === 'Aprobado'} 
+                    onChange={() => setStatus('Aprobado')} 
                     className="text-[#00346f] focus:ring-0 cursor-pointer"
                   />
                   <span>Publicar en Biblioteca</span>

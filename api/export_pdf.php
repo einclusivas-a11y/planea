@@ -9,11 +9,9 @@
 
 require_once __DIR__ . '/db.php';
 setCORSHeaders();
-session_start();
-
-if (empty($_SESSION['user_id'])) {
-    jsonResponse(['error' => 'No autorizado'], 401);
-}
+// Verificar autenticación robusta mediante sesión o token Bearer o parámetro GET ?token=
+$auth = checkAuth();
+$userId = $auth['user_id'];
 
 $planId = isset($_GET['plan_id']) ? (int) $_GET['plan_id'] : 0;
 

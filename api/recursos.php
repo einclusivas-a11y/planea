@@ -10,13 +10,10 @@
 
 require_once __DIR__ . '/db.php';
 setCORSHeaders();
-session_start();
-
-if (empty($_SESSION['user_id'])) {
-    jsonResponse(['error' => 'No autorizado'], 401);
-}
-
-$userId = (int) $_SESSION['user_id'];
+// Verificar autenticación robusta mediante sesión o token Bearer
+$auth = checkAuth();
+$userId = $auth['user_id'];
+$userRol = $auth['user_rol'];
 $method = $_SERVER['REQUEST_METHOD'];
 $pdo    = getPDO();
 
@@ -131,7 +128,7 @@ if ($method === 'DELETE' && isset($_GET['id'])) {
         jsonResponse(['error' => 'Recurso no encontrado'], 404);
     }
     
-    if ($rec['usuario_id'] != $userId && !in_array($_SESSION['user_rol'], ['admin', 'director'])) {
+    if ($rec['usuario_id'] != $userId && !in_array($userRol, ['admin', 'director'])) {
         jsonResponse(['error' => 'Sin permisos'], 403);
     }
     

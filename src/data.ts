@@ -57,7 +57,7 @@ export const nextStepsList: NextStepItem[] = [
     id: 'ns-1',
     title: 'Submit Unit 3 rubric',
     due: 'Due by EOD Today',
-    status: 'active',
+    status: 'pending',
   },
   {
     id: 'ns-2',

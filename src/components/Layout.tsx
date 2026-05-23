@@ -4,6 +4,7 @@ import {
   Search, Bell, User, ChevronDown, CheckCircle, ShieldAlert, BookCheck, ClipboardList, LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { logout } from '../utils/auth';
 import { SystemUser } from '../types';
 
 interface LayoutProps {
@@ -199,23 +200,35 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, onNavigate,
             </div>
 
             {/* User credentials Profile popover */}
-            <div className="relative">
+            <div className="flex items-center gap-1.5">
               <button 
-                onClick={() => {
-                  setIsProfileDropdownOpen(!isProfileDropdownOpen);
-                  setIsNotifDropdownOpen(false);
+                onClick={async () => {
+                  await logout();
                 }}
-                className="flex items-center gap-1.5 p-1 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-150 rounded-xl transition-all cursor-pointer"
-                id="btn-profile-trigger"
+                className="px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors flex items-center gap-1.5"
+                title="Cerrar sesión"
               >
-                <img 
-                  src={user.avatar} 
-                  alt={user.name} 
-                  className="h-6.5 w-6.5 rounded-lg object-cover ring-2 ring-white" 
-                  referrerPolicy="no-referrer"
-                />
-                <ChevronDown className="h-3 w-3 text-slate-500" />
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Logout</span>
               </button>
+
+              <div className="relative">
+                <button 
+                  onClick={() => {
+                    setIsProfileDropdownOpen(!isProfileDropdownOpen);
+                    setIsNotifDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-1.5 p-1 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-150 rounded-xl transition-all cursor-pointer"
+                  id="btn-profile-trigger"
+                >
+                  <img 
+                    src={user.avatar} 
+                    alt={user.name} 
+                    className="h-6.5 w-6.5 rounded-lg object-cover ring-2 ring-white" 
+                    referrerPolicy="no-referrer"
+                  />
+                  <ChevronDown className="h-3 w-3 text-slate-500" />
+                </button>
 
               <AnimatePresence>
                 {isProfileDropdownOpen && (
@@ -240,7 +253,10 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, onNavigate,
                     </button>
 
                     <button 
-                      onClick={() => setIsProfileDropdownOpen(false)}
+                      onClick={async () => {
+                        setIsProfileDropdownOpen(false);
+                        await logout();
+                      }}
                       className="w-full flex items-center gap-2 px-2.5 py-2 text-red-650 hover:bg-red-50 hover:text-red-800 rounded-lg text-left border-t border-slate-50"
                     >
                       <LogOut className="h-4 w-4" />
@@ -249,6 +265,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, onNavigate,
                   </motion.div>
                 )}
               </AnimatePresence>
+              </div>
             </div>
           </div>
         </header>

@@ -169,7 +169,7 @@ export default function CreatorView({
       unit,
       date,
       duration,
-      status: initialPlan?.status && initialPlan.status === 'signed' ? 'signed' : 'draft',
+      status: initialPlan?.status && initialPlan.status === 'signed' ? 'signed' : 'Borrador',
       progress: 85, // draft set progress high high
       authorId: initialPlan?.authorId || authorId,
       authorName: initialPlan?.authorName || authorName,

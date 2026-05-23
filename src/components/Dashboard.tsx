@@ -20,7 +20,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ plans, onViewPlan }) => {
   const approvedCount = plans.filter(p => p.status === 'Approved').length;
   const inRevisionCount = plans.filter(p => p.status === 'InRevision').length;
   const rejectedCount = plans.filter(p => p.status === 'Rejected').length;
-  const draftCount = plans.filter(p => p.status === 'Draft').length;
+  const draftCount = plans.filter(p => p.status === 'Borrador').length;
 
   const globalFulfillment = Math.round((approvedCount / (totalPlans - draftCount || 1)) * 100);
 

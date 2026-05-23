@@ -31,7 +31,7 @@ htdocs/                    ← Raíz del sitio en InfinityFree
 
 1. En el panel de InfinityFree, ve a **MySQL Databases**
 2. Crea una nueva base de datos y anota:
-   - **Host**: `sql307.infinityfree.com` (varía)
+   - **Host**: `sql308.infinityfree.com` (varía según asignación)
    - **Nombre de BD**: `if0_XXXXXX_planea`
    - **Usuario**: `if0_XXXXXX`
    - **Contraseña**: la que elegiste
@@ -39,6 +39,7 @@ htdocs/                    ← Raíz del sitio en InfinityFree
 4. Selecciona tu base de datos
 5. Ve a la pestaña **SQL** y pega todo el contenido de `database/planea_install.sql`
 6. Haz clic en **Ejecutar**
+7. Verifica que se crean las tablas sin errores
 
 ---
 
@@ -47,12 +48,14 @@ htdocs/                    ← Raíz del sitio en InfinityFree
 1. Abre `api/db.php` y actualiza las constantes:
 
 ```php
-define('DB_HOST',  'sql307.infinityfree.com'); // Tu host real
+define('DB_HOST',  'sql308.infinityfree.com'); // Tu host real (verifica en el panel)
 define('DB_NAME',  'if0_XXXXXX_planea');       // Tu base de datos
 define('DB_USER',  'if0_XXXXXX');              // Tu usuario MySQL
-define('DB_PASS',  'TU_PASSWORD_REAL');        // Tu contraseña
-define('BASE_URL', 'https://tudominio.infinityfreeapp.com');
+define('DB_PASS',  'TU_PASSWORD_REAL');        // Tu contraseña MySQL
+define('BASE_URL', 'https://tudominio.infinityfreeapp.com'); // Tu dominio (sin barra final)
 ```
+
+> 💡 Para obtener el host correcto, accede a **cPanel** → **MySQL Databases** → haz clic en **Manage** junto a tu BD y verifica el Host que aparece.
 
 ---
 
@@ -97,6 +100,21 @@ fetch(`${API_BASE}/planificaciones.php`)
 
 ## Paso 6: Verificar la instalación
 
+### 6.1 - Script de Debug (Recomendado)
+Antes de probar el login, sube `api/debug.php` y accede a:
+```
+https://tudominio.com/api/debug.php
+```
+
+Este script muestra:
+- ✅ Conexión a BD (OK/FAILED)
+- ✅ Tabla `usuarios` (OK/NOT FOUND)
+- ✅ Posibilidad de insertar registros
+- ✅ Cantidad de usuarios actuales
+
+**Después de validar, elimina `api/debug.php` del servidor por seguridad.**
+
+### 6.2 - URLs básicas de prueba
 Visita estas URLs en tu navegador:
 
 | URL | Resultado esperado |
@@ -104,6 +122,17 @@ Visita estas URLs en tu navegador:
 | `tudominio.com` | Pantalla de login de PLANEA |
 | `tudominio.com/api/auth.php?action=verify` | `{"authenticated":false}` |
 | `tudominio.com/api/planificaciones.php` | `{"error":"No autorizado"}` |
+
+### 6.3 - Probar registro de usuario
+1. En la pantalla de login, haz clic en **"Crear cuenta"**
+2. Completa el formulario:
+   - Nombre: Tu nombre completo
+   - Email: Tu correo (único)
+   - Contraseña: Mínimo 8 caracteres
+   - Confirmar: Repite la contraseña
+3. Haz clic en **"Registrarse"**
+4. Si ves "Usuario docente registrado con éxito", ¡funciona!
+5. Prueba iniciar sesión con las credenciales que creaste
 
 ---
 
@@ -132,9 +161,26 @@ Visita estas URLs en tu navegador:
 
 ## Solución de problemas comunes
 
+### Error "No se pudo registrar el usuario. Intenta de nuevo más tarde."
+**Causa más probable**: La tabla `usuarios` no existe en la BD.
+
+**Solución:**
+1. Accede a `api/debug.php`
+2. Si `usuarios_table` dice `TABLE NOT FOUND`, ejecuta el SQL:
+   - Ve a phpMyAdmin → tu BD → pestaña **SQL**
+   - Pega el contenido de `database/planea_install.sql`
+   - Haz clic en **Ejecutar**
+3. Vuelve a probar el registro
+
+**Si persiste el error:**
+- Verifica las credenciales en `api/db.php` (DB_HOST, DB_NAME, DB_USER, DB_PASS)
+- Usa `api/debug.php` para identificar qué exactamente está fallando
+- Revisa los logs del servidor desde el panel de InfinityFree
+
 ### Error 500 al cargar la API
 - Verifica que los datos en `db.php` sean correctos
 - Revisa los logs de error en el panel de InfinityFree
+- Asegúrate de que `api/debug.php` devuelve información de conexión
 
 ### Error "Class not found" o "Function undefined"
 - InfinityFree usa PHP 7.4 — el código generado es compatible
