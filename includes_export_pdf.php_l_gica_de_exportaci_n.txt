@@ -1,0 +1,132 @@
+<?php
+/**
+ * export_pdf.php - Motor de exportación a PDF para PLANEA
+ * Utiliza una estructura HTML optimizada para ser convertida (compatible con Dompdf)
+ */
+
+require_once 'db.php';
+
+$plan_id = $_GET['id'] ?? null;
+
+if (!$plan_id) {
+    die("ID de planificación no proporcionado.");
+}
+
+try {
+    // Obtener datos de la planificación
+    $stmt = $pdo->prepare("SELECT p.*, u.nombre as docente FROM planificaciones p JOIN usuarios u ON p.usuario_id = u.id WHERE p.id = ?");
+    $stmt->execute([$plan_id]);
+    $plan = $stmt->fetch();
+
+    if (!$plan) {
+        die("Planificación no encontrada.");
+    }
+
+    // Obtener Objetivos
+    $stmtObj = $pdo->prepare("SELECT * FROM objetivos WHERE planificacion_id = ?");
+    $stmtObj->execute([$plan_id]);
+    $objetivos = $stmtObj->fetchAll();
+
+    // Obtener Contenidos
+    $stmtCont = $pdo->prepare("SELECT * FROM contenidos WHERE planificacion_id = ?");
+    $stmtCont->execute([$plan_id]);
+    $contenido = $stmtCont->fetch();
+
+    // Obtener Actividades
+    $stmtAct = $pdo->prepare("SELECT * FROM actividades WHERE planificacion_id = ? ORDER BY orden ASC");
+    $stmtAct->execute([$plan_id]);
+    $actividades = $stmtAct->fetchAll();
+
+    // Obtener Evaluación
+    $stmtEval = $pdo->prepare("SELECT * FROM evaluacion WHERE planificacion_id = ?");
+    $stmtEval->execute([$plan_id]);
+    $evaluacion = $stmtEval->fetch();
+
+    // Nota: En un entorno real, aquí se integraría Dompdf o FPDF. 
+    // Para esta fase, generamos el HTML estructurado que alimentará el generador.
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Helvetica', sans-serif; color: #333; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 2px solid #004a99; margin-bottom: 20px; padding-bottom: 10px; }
+        .section { margin-bottom: 20px; }
+        .section-title { background: #f0f3ff; color: #004a99; padding: 5px 10px; font-weight: bold; text-transform: uppercase; font-size: 14px; }
+        .grid { display: table; width: 100%; }
+        .col { display: table-cell; padding: 5px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        table, th, td { border: 1px solid #ddd; }
+        th, td { padding: 8px; text-align: left; }
+        th { background-color: #f9f9ff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PLANIFICACIÓN PEDAGÓGICA</h1>
+        <p><strong>Sistema PLANEA</strong></p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Datos Generales</div>
+        <div class="grid">
+            <div class="col"><strong>Docente:</strong> <?php echo htmlspecialchars($plan['docente']); ?></div>
+            <div class="col"><strong>Asignatura:</strong> <?php echo htmlspecialchars($plan['asignatura']); ?></div>
+        </div>
+        <div class="grid">
+            <div class="col"><strong>Grado:</strong> <?php echo htmlspecialchars($plan['grado']); ?></div>
+            <div class="col"><strong>Fecha Inicio:</strong> <?php echo htmlspecialchars($plan['fecha_inicio']); ?></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Objetivos de Aprendizaje</div>
+        <ul>
+            <?php foreach ($objetivos as $obj): ?>
+                <li><strong><?php echo $obj['tipo']; ?>:</strong> <?php echo htmlspecialchars($obj['descripcion']); ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Contenidos y Saberes</div>
+        <p><strong>Tipos:</strong> <?php echo htmlspecialchars($contenido['tipo_contenido'] ?? 'N/A'); ?></p>
+        <p><?php echo nl2br(htmlspecialchars($contenido['descripcion_tematica'] ?? '')); ?></p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Secuencia Didáctica</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fase</th>
+                    <th>Actividad</th>
+                    <th>Duración</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($actividades as $act): ?>
+                <tr>
+                    <td><?php echo $act['fase']; ?></td>
+                    <td><strong><?php echo htmlspecialchars($act['titulo']); ?></strong><br><?php echo htmlspecialchars($act['descripcion']); ?></td>
+                    <td><?php echo $act['duracion_minutos']; ?> min</td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Evaluación</div>
+        <p><strong>Instrumento Sugerido:</strong> <?php echo htmlspecialchars($evaluacion['instrumento_sugerido'] ?? 'No especificado'); ?></p>
+        <p><strong>Indicadores:</strong> <?php echo nl2br(htmlspecialchars($evaluacion['indicadores_desempeno'] ?? '')); ?></p>
+    </div>
+
+</body>
+</html>
+<?php
+} catch (PDOException $e) {
+    die("Error al generar reporte: " . $e->getMessage());
+}
+?>

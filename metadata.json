@@ -1,0 +1,6 @@
+{
+  "name": "PLANEA - Gestión Académica",
+  "description": "Plataforma integral de gestión académica y control de rendimiento interdepartamental para PLANEA, con paneles comparativos, configuraciones de alerta y certificaciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

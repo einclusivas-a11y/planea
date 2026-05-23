@@ -1,0 +1,56 @@
+<?php
+/**
+ * auth.php - Sistema de Autenticación y Seguridad
+ * Maneja el inicio de sesión y la protección de rutas
+ */
+
+require_once 'db.php';
+session_start();
+
+/**
+ * Función para iniciar sesión
+ */
+function login($email, $password, $pdo) {
+    $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE email = ?");
+    $stmt->execute([$email]);
+    $user = $stmt->fetch();
+
+    if ($user && password_verify($password, $user['password'])) {
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_name'] = $user['nombre'];
+        $_SESSION['user_role'] = $user['cargo'];
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Función para verificar si el usuario está autenticado
+ */
+function checkAuth() {
+    if (!isset($_SESSION['user_id'])) {
+        header("Location: login.php");
+        exit();
+    }
+}
+
+/**
+ * Lógica de Procesamiento de Formulario (si se invoca vía POST)
+ */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    if ($_POST['action'] === 'login') {
+        if (login($_POST['email'], $_POST['password'], $pdo)) {
+            echo json_encode(['status' => 'success', 'redirect' => 'dashboard.php']);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Credenciales inválidas']);
+        }
+        exit();
+    }
+    
+    if ($_POST['action'] === 'logout') {
+        session_destroy();
+        header("Location: login.php");
+        exit();
+    }
+}
+?>
